@@ -1,28 +1,35 @@
 import AppKit
 
-enum Browser: String, Codable, CaseIterable, Identifiable {
-    case safari, chrome, firefox, edge, brave
+/// A browser identified by its bundle identifier, so any installed browser can be used,
+/// not only a fixed list.
+struct Browser: Hashable, Identifiable, Codable {
+    let bundleID: String
 
-    var id: String { rawValue }
+    var id: String { bundleID }
 
-    var name: String {
-        switch self {
-        case .safari: "Safari"
-        case .chrome: "Google Chrome"
-        case .firefox: "Firefox"
-        case .edge: "Microsoft Edge"
-        case .brave: "Brave"
-        }
+    init(bundleID: String) {
+        self.bundleID = bundleID
     }
 
-    var bundleID: String {
-        switch self {
-        case .safari: "com.apple.Safari"
-        case .chrome: "com.google.Chrome"
-        case .firefox: "org.mozilla.firefox"
-        case .edge: "com.microsoft.edgemac"
-        case .brave: "com.brave.Browser"
-        }
+    static let safari = Browser(bundleID: "com.apple.Safari")
+
+    /// Values stored by earlier versions, which saved an enum case name instead of a bundle ID.
+    private static let legacyBundleIDs = [
+        "safari": "com.apple.Safari",
+        "chrome": "com.google.Chrome",
+        "firefox": "org.mozilla.firefox",
+        "edge": "com.microsoft.edgemac",
+        "brave": "com.brave.Browser",
+    ]
+
+    init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer().decode(String.self)
+        bundleID = Self.legacyBundleIDs[value] ?? value
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(bundleID)
     }
 
     var appURL: URL? {
@@ -30,6 +37,27 @@ enum Browser: String, Codable, CaseIterable, Identifiable {
     }
 
     var isInstalled: Bool { appURL != nil }
+
+    /// The app's name as Finder shows it, or the bundle ID when it is not installed.
+    var name: String {
+        guard let appURL else { return bundleID }
+        let displayName = FileManager.default.displayName(atPath: appURL.path)
+        return displayName.hasSuffix(".app") ? String(displayName.dropLast(4)) : displayName
+    }
+
+    /// Every installed app that can open web links, except Browser Router itself, sorted by name.
+    static func installed() -> [Browser] {
+        let probe = URL(string: "https://example.com")!
+        var seen = Set<String>()
+        let browsers = NSWorkspace.shared.urlsForApplications(toOpen: probe).compactMap { appURL -> Browser? in
+            guard let bundleID = Bundle(url: appURL)?.bundleIdentifier,
+                  bundleID != Bundle.main.bundleIdentifier,
+                  seen.insert(bundleID.lowercased()).inserted
+            else { return nil }
+            return Browser(bundleID: bundleID)
+        }
+        return browsers.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
 }
 
 enum BrowserLauncher {

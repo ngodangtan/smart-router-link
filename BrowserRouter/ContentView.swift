@@ -4,21 +4,22 @@ import AppKit
 struct ContentView: View {
     @State private var store = SettingsStore.shared
     @State private var newPrefix = ""
-    @State private var newBrowser: Browser = .chrome
+    @State private var newBrowser: Browser = .safari
+    @State private var installedBrowsers: [Browser] = []
     @State private var isDefaultBrowser = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
             defaultBrowserStatus
-            rulesTable
+            rulesList
             addRuleForm
         }
         .padding(20)
-        .frame(width: 520, height: 480)
-        .onAppear(perform: refreshDefaultStatus)
+        .frame(minWidth: 560, minHeight: 520)
+        .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshDefaultStatus()
+            refresh()
         }
     }
 
@@ -44,38 +45,35 @@ struct ContentView: View {
         .font(.callout)
     }
 
-    private var rulesTable: some View {
-        Table(store.rules) {
-            TableColumn("URL Prefix", value: \.prefix)
-            TableColumn("Browser") { rule in
-                Text(rule.browser.name)
+    private var rulesList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            List {
+                ForEach($store.rules) { $rule in
+                    RuleRow(rule: $rule, browsers: installedBrowsers) {
+                        store.rules.removeAll { $0.id == rule.id }
+                    }
+                }
+                .onMove { store.rules.move(fromOffsets: $0, toOffset: $1) }
             }
-            .width(140)
-            TableColumn("Action") { rule in
-                Button("Delete", role: .destructive) {
-                    store.rules.removeAll { $0.id == rule.id }
+            .listStyle(.bordered(alternatesRowBackgrounds: true))
+            .overlay {
+                if store.rules.isEmpty {
+                    Text("No rules yet. Unmatched links open in Safari.")
+                        .foregroundStyle(.secondary)
                 }
             }
-            .width(70)
-        }
-        .overlay {
-            if store.rules.isEmpty {
-                Text("No rules yet. Unmatched links open in Safari.")
-                    .foregroundStyle(.secondary)
-            }
+
+            Text("Rules are checked from top to bottom and the first match wins. Drag a rule to reorder it.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
     private var addRuleForm: some View {
         Form {
-            TextField("URL Prefix:", text: $newPrefix, prompt: Text("https://github.com"))
+            TextField("URL Prefix:", text: $newPrefix, prompt: Text("https://github.com or *.google.com"))
                 .onSubmit(addRule)
-            Picker("Open with:", selection: $newBrowser) {
-                ForEach(Browser.allCases) { browser in
-                    Text(browser.isInstalled ? browser.name : "\(browser.name) (not installed)")
-                        .tag(browser)
-                }
-            }
+            BrowserPicker(title: "Open with:", selection: $newBrowser, browsers: installedBrowsers)
             Button("Add Rule", systemImage: "plus", action: addRule)
                 .disabled(trimmedPrefix.isEmpty)
         }
@@ -91,6 +89,14 @@ struct ContentView: View {
         newPrefix = ""
     }
 
+    private func refresh() {
+        installedBrowsers = Browser.installed()
+        if !installedBrowsers.contains(newBrowser) {
+            newBrowser = installedBrowsers.first { $0 != .safari } ?? .safari
+        }
+        refreshDefaultStatus()
+    }
+
     private func refreshDefaultStatus() {
         let handler = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
         isDefaultBrowser = handler.flatMap { Bundle(url: $0)?.bundleIdentifier } == Bundle.main.bundleIdentifier
@@ -102,6 +108,52 @@ struct ContentView: View {
         NSWorkspace.shared.setDefaultApplication(at: appURL, toOpenURLsWithScheme: "http") { _ in
             NSWorkspace.shared.setDefaultApplication(at: appURL, toOpenURLsWithScheme: "https") { _ in
                 DispatchQueue.main.async(execute: refreshDefaultStatus)
+            }
+        }
+    }
+}
+
+/// One editable rule: drag handle, prefix field, browser picker and delete button.
+private struct RuleRow: View {
+    @Binding var rule: RoutingRule
+    let browsers: [Browser]
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(.tertiary)
+                .help("Drag to reorder")
+            TextField("URL Prefix", text: $rule.prefix, prompt: Text("https://example.com"))
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+            BrowserPicker(title: "Browser", selection: $rule.browser, browsers: browsers)
+                .labelsHidden()
+                .frame(width: 170)
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.borderless)
+            .help("Delete rule")
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Picker over the installed browsers. A selected browser that is no longer installed
+/// stays listed (marked) so the rule keeps its value until the user changes it.
+private struct BrowserPicker: View {
+    let title: String
+    @Binding var selection: Browser
+    let browsers: [Browser]
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(browsers) { browser in
+                Text(browser.name).tag(browser)
+            }
+            if !browsers.contains(selection) {
+                Text("\(selection.name) (not installed)").tag(selection)
             }
         }
     }
