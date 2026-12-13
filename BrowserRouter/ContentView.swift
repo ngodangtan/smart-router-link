@@ -14,6 +14,9 @@ struct ContentView: View {
             defaultBrowserStatus
             rulesList
             addRuleForm
+            #if DEBUG
+            ReleaseBuildPanel()
+            #endif
         }
         .padding(20)
         .frame(minWidth: 560, minHeight: 520)
