@@ -50,7 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func route(_ url: URL) {
-        let browser = URLRouter.browser(for: url, rules: SettingsStore.shared.rules)
-        BrowserLauncher.open(url, in: browser)
+        let store = SettingsStore.shared
+        let browser = URLRouter.browser(for: url, rules: store.rules, fallback: store.fallbackBrowser)
+        BrowserLauncher.open(url, in: browser, fallback: store.fallbackBrowser)
     }
 }

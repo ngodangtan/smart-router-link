@@ -12,6 +12,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             defaultBrowserStatus
+            fallbackBrowserPicker
             rulesList
             addRuleForm
             #if DEBUG
@@ -48,6 +49,16 @@ struct ContentView: View {
         .font(.callout)
     }
 
+    private var fallbackBrowserPicker: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            BrowserPicker(title: "Fallback browser:", selection: $store.fallbackBrowser, browsers: installedBrowsers)
+                .fixedSize()
+            Text("Used when no rule matches, or when a rule's browser isn't installed.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     private var rulesList: some View {
         VStack(alignment: .leading, spacing: 6) {
             List {
@@ -61,7 +72,7 @@ struct ContentView: View {
             .listStyle(.bordered(alternatesRowBackgrounds: true))
             .overlay {
                 if store.rules.isEmpty {
-                    Text("No rules yet. Unmatched links open in Safari.")
+                    Text("No rules yet. All links open in \(store.fallbackBrowser.name).")
                         .foregroundStyle(.secondary)
                 }
             }

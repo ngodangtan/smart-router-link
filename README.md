@@ -1,6 +1,6 @@
 # Browser Router
 
-A small macOS app (14.0+) that becomes your default browser and sends each clicked link to the browser you choose, based on URL prefix rules. Links that match no rule open in Safari.
+A small macOS app (14.0+) that becomes your default browser and sends each clicked link to the browser you choose, based on URL prefix rules. Links that match no rule open in a fallback browser you pick (Safari by default).
 
 ## Build
 
@@ -53,5 +53,5 @@ To undo, choose another browser in the same System Settings menu.
 - Rules are checked from top to bottom. The first match wins.
 - Matching ignores case and respects URL boundaries. For example, `https://google.com` matches `https://google.com/search` but not `https://google.com.vn` or `https://google.com.evil.com`.
 - A prefix with no scheme, such as `github.com`, matches both http and https.
-- If the browser a rule points to isn't installed, the link opens in Safari.
+- Links that match no rule, or whose rule points to a browser that isn't installed, open in the **Fallback browser** chosen in the app window. It defaults to Safari, which is also used if the chosen fallback is uninstalled.
 - Rules are saved in UserDefaults.

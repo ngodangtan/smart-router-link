@@ -2,9 +2,9 @@ import Foundation
 
 enum URLRouter {
     /// Returns the browser of the first matching rule (rules are checked top to bottom),
-    /// or Safari when nothing matches.
-    static func browser(for url: URL, rules: [RoutingRule]) -> Browser {
-        rules.first { matches(url.absoluteString, prefix: $0.prefix) }?.browser ?? .safari
+    /// or `fallback` when nothing matches.
+    static func browser(for url: URL, rules: [RoutingRule], fallback: Browser) -> Browser {
+        rules.first { matches(url.absoluteString, prefix: $0.prefix) }?.browser ?? fallback
     }
 
     /// Case-insensitive prefix match with URL boundary handling.
