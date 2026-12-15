@@ -61,10 +61,12 @@ struct Browser: Hashable, Identifiable, Codable {
 }
 
 enum BrowserLauncher {
-    /// Opens `url` in a specific browser application. Never hands the URL to the
-    /// system default handler, so it can never loop back into Browser Router.
-    static func open(_ url: URL, in browser: Browser) {
-        let target = browser.isInstalled ? browser : .safari
+    /// Opens `url` in a specific browser application, or in `fallback` when that browser
+    /// isn't installed. Safari is the last resort when neither is installed.
+    /// Never hands the URL to the system default handler, so it can never loop back
+    /// into Browser Router.
+    static func open(_ url: URL, in browser: Browser, fallback: Browser) {
+        let target = [browser, fallback].first(where: \.isInstalled) ?? .safari
         guard let appURL = target.appURL,
               Bundle(url: appURL)?.bundleIdentifier != Bundle.main.bundleIdentifier
         else {
