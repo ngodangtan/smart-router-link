@@ -38,6 +38,11 @@ struct Browser: Hashable, Identifiable, Codable {
 
     var isInstalled: Bool { appURL != nil }
 
+    /// Bundle IDs are case-insensitive to Launch Services, so compare the resolved app's ID.
+    var isBrowserRouter: Bool {
+        appURL.flatMap { Bundle(url: $0)?.bundleIdentifier } == Bundle.main.bundleIdentifier
+    }
+
     /// The app's name as Finder shows it, or the bundle ID when it is not installed.
     var name: String {
         guard let appURL else { return bundleID }
@@ -66,10 +71,9 @@ enum BrowserLauncher {
     /// Never hands the URL to the system default handler, so it can never loop back
     /// into Browser Router.
     static func open(_ url: URL, in browser: Browser, fallback: Browser) {
-        let target = [browser, fallback].first(where: \.isInstalled) ?? .safari
-        guard let appURL = target.appURL,
-              Bundle(url: appURL)?.bundleIdentifier != Bundle.main.bundleIdentifier
-        else {
+        // An imported settings file can name Browser Router itself: skip it like a missing browser.
+        let target = [browser, fallback].first { $0.isInstalled && !$0.isBrowserRouter } ?? .safari
+        guard let appURL = target.appURL else {
             NSLog("Browser Router: no browser available to open %@", url.absoluteString)
             return
         }
