@@ -14,6 +14,9 @@ enum URLRouter {
     /// - `https://google.com` does NOT match `https://google.com.vn` or `https://google.com.evil.com`.
     /// - A prefix without a scheme (e.g. `google.com`) matches both http and https.
     /// - A prefix ending in a separator (`/`, `?`, `=`, ...) is a plain prefix match.
+    /// - An empty path equals `/`: `https://github.com/` also matches `https://github.com`.
+    /// - A user name or password before the host is ignored, so `https://google.com:x@evil.com`
+    ///   is matched as `evil.com`.
     /// - A host starting with `*.` (e.g. `*.google.com`, `https://*.google.com/maps`) matches
     ///   that domain and all of its subdomains: `google.com`, `mail.google.com`, `a.b.google.com`,
     ///   but not `notgoogle.com` or `google.com.evil.com`.
@@ -32,6 +35,13 @@ enum URLRouter {
             candidate = String(candidate[range.upperBound...])
         }
 
+        if !pattern.isEmpty {
+            pattern = removingUserInfo(pattern)
+            guard !pattern.isEmpty else { return false }
+        }
+        pattern = addingRootPath(pattern, atEnd: false)
+        candidate = addingRootPath(removingUserInfo(candidate), atEnd: true)
+
         guard pattern.hasPrefix("*.") else {
             return hasBoundedPrefix(candidate, pattern)
         }
@@ -48,6 +58,24 @@ enum URLRouter {
     }
 
     private static let hostTerminators: Set<Character> = ["/", "?", "#", ":"]
+    private static let authorityTerminators: Set<Character> = ["/", "?", "#"]
+
+    /// Drops `user:password@` from a URL without its scheme.
+    private static func removingUserInfo(_ string: String) -> String {
+        let authority = string.prefix { !authorityTerminators.contains($0) }
+        guard let atSign = authority.lastIndex(of: "@") else { return string }
+        return String(string[string.index(after: atSign)...])
+    }
+
+    /// Writes an empty path as `/`: `host?q` becomes `host/?q`, and `host` becomes `host/`
+    /// if `atEnd` is true. Rules pass false, because `host` must still match `host:8080`.
+    private static func addingRootPath(_ string: String, atEnd: Bool) -> String {
+        let authority = string.prefix { !authorityTerminators.contains($0) }
+        guard !authority.isEmpty else { return string }
+        let rest = string.dropFirst(authority.count)
+        guard rest.isEmpty ? atEnd : rest.first != "/" else { return string }
+        return authority + "/" + rest
+    }
 
     /// `candidate` starts with `prefix`, and the prefix ends at a URL component boundary.
     private static func hasBoundedPrefix(_ candidate: String, _ prefix: String) -> Bool {

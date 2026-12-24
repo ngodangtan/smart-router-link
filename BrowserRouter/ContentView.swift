@@ -74,15 +74,13 @@ struct ContentView: View {
     private func importSettings() {
         do {
             guard let backup = try SettingsBackupPanel.open() else { return }
-            if store.rules.isEmpty {
+            if store.rules.isEmpty && store.fallbackBrowser == .safari {
                 store.apply(backup)
             } else {
                 pendingImport = backup
             }
-        } catch let error as SettingsBackupError {
-            backupError = error.localizedDescription
         } catch {
-            backupError = "That file isn't a valid Browser Router settings file."
+            backupError = "Import failed: \(error.localizedDescription)"
         }
     }
 

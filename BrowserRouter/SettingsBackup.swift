@@ -14,11 +14,14 @@ struct SettingsBackup: Codable {
 
 enum SettingsBackupError: LocalizedError {
     case unsupportedVersion(Int)
+    case invalidFile
 
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
             "This file was made by a newer version of Browser Router (format \(version)). Update the app to import it."
+        case .invalidFile:
+            "That file isn't a valid Browser Router settings file."
         }
     }
 }
@@ -32,13 +35,20 @@ extension SettingsStore {
     }
 
     static func decodeBackup(_ data: Data) throws -> SettingsBackup {
+        /// Read on its own first: a newer format may not decode as today's `SettingsBackup`.
+        struct Header: Decodable { let version: Int }
+
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let backup = try decoder.decode(SettingsBackup.self, from: data)
-        guard backup.version <= SettingsBackup.currentVersion else {
-            throw SettingsBackupError.unsupportedVersion(backup.version)
+        do {
+            let version = try decoder.decode(Header.self, from: data).version
+            guard version <= SettingsBackup.currentVersion else {
+                throw SettingsBackupError.unsupportedVersion(version)
+            }
+            return try decoder.decode(SettingsBackup.self, from: data)
+        } catch is DecodingError {
+            throw SettingsBackupError.invalidFile
         }
-        return backup
     }
 
     /// Replaces the current fallback browser and rules with the backup's.

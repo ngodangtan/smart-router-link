@@ -52,6 +52,7 @@ To undo, choose another browser in the same System Settings menu.
 
 - Rules are checked from top to bottom. The first match wins.
 - Matching ignores case and respects URL boundaries. For example, `https://google.com` matches `https://google.com/search` but not `https://google.com.vn` or `https://google.com.evil.com`.
+- `https://github.com/` and `https://github.com` both match the site's home page. A user name or password in a link is ignored when matching.
 - A prefix with no scheme, such as `github.com`, matches both http and https.
 - Links that match no rule, or whose rule points to a browser that isn't installed, open in the **Fallback browser** chosen in the app window. It defaults to Safari, which is also used if the chosen fallback is uninstalled.
 - Rules are saved in UserDefaults.
@@ -60,6 +61,6 @@ To undo, choose another browser in the same System Settings menu.
 
 1. Click **Export…** at the top right of the window and save `Browser Router Settings.json`. The file holds your rules (in order) and your fallback browser.
 2. Copy the file to the other Mac, open Browser Router there and click **Import…**.
-3. If that Mac already has rules, confirm **Replace**. Importing replaces its rules and fallback browser; it doesn't merge them.
+3. If that Mac already has rules or a fallback browser other than Safari, confirm **Replace**. Importing replaces its rules and fallback browser; it doesn't merge them.
 
 If a rule points to a browser that isn't installed on the new Mac, it shows as "(not installed)", and its links open in the fallback browser until you install that browser or pick another.
