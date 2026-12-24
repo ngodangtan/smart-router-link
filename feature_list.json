@@ -1,0 +1,5 @@
+{
+  "version": 2,
+  "about": "Scope and state of work (rules in AGENTS.md, section Features). At most one feature active per branch; a feature becomes passing only after its verification command exited 0.",
+  "features": []
+}

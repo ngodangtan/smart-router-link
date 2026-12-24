@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/*.entitlements)",
+      "Edit(**/*.mobileprovision)",
+      "Edit(Pods/**)",
+      "Write(Pods/**)",
+      "Edit(Podlocal/**)",
+      "Write(Podlocal/**)",
+      "Edit(PodLocal/**)",
+      "Write(PodLocal/**)",
+      "Edit(**/project.pbxproj)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/progress-cleanup.sh\"; [ -f \"$f\" ] && exec bash \"$f\"; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
